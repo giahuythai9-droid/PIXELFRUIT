@@ -5,7 +5,7 @@ const crypto=require('crypto');
 const AK=String(process.env.ADMIN_KEY||'');
 const eqKey=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)};
 // Giới hạn an toàn cho bản lưu của người chơi thường (admin không bị giới hạn). Chỉnh nếu game của bạn cho phép cao hơn.
-const SAVE_MAX={LV:1300,BELI:1e12,GEM:1e12};
+const SAVE_MAX={LV:2000,BELI:1e12,GEM:1e12};
 function cleanSave(d){let o;try{o=JSON.parse(d)}catch(e){return null}if(!o||typeof o!=='object')return null;let ch=0;
   const cap=(x,mx)=>{const n=Number(x);if(!Number.isFinite(n)||n<0){ch=1;return 0}if(n>mx){ch=1;return mx}return x};
   if('LV' in o)o.LV=cap(o.LV,SAVE_MAX.LV);if('BELI' in o)o.BELI=cap(o.BELI,SAVE_MAX.BELI);
@@ -33,7 +33,7 @@ const RULE={
  SLOT_CD:120,        // ms tối thiểu cho cùng 1 ô chiêu (basic = ô 9 thì nhanh hơn)
  BASIC_CD:90,        // ms tối thiểu đòn đánh thường
  SKILL_BURST:6,      // tối đa số chiêu / 1 giây (chống spam macro)
- MAXSPD:520,         // px/giây tối đa (dash, thuấn bộ, bay đều nằm trong ngưỡng này)
+ MAXSPD:1800,         // px/giây tối đa (dash, thuấn bộ, bay đều nằm trong ngưỡng này)
  TELE:900,           // lệch quá số px này trong 1 gói = coi là dịch chuyển hợp lệ (đổi đảo/dungeon)
  DPS_BASE:3000,DPS_LV:300,DPS_WIN:10, // ngân sách sát thương/giây = BASE + LV*mức, cho phép dồn DPS_WIN giây (đã nâng để Gojo đánh diện rộng không bị cắt dame)
  STALE:15000         // ms không gửi gì => ngắt kết nối
@@ -74,7 +74,7 @@ setInterval(()=>{const t=Date.now();
 // Lệnh admin /*Summon Ichigo: triệu hồi Ichigo ngay (ở lại 5 phút, không ảnh hưởng chu kỳ 10 phút)
 function igSummon(t){if(IG.on||!dynStart(34))return false;IG.on=1;IG.adm=1;IG.blk=Math.floor(t/IGC.CYC);IG.end=t+IGC.DUR;bcast({t:'ig',on:1,left:IGC.DUR});return true}
 // ===== QUÁI THƯỜNG TẤT CẢ ĐẢO do server điều khiển (AI, máu, đánh người, hồi sinh) =====
-function mst(ty,big,lv){const hb=40+3*lv,db=6+.3*lv;let hm=1,dm=1;if(ty===0&&big){hm=6;dm=1.8}else if(ty===2){hm=4;dm=1.3}else if(ty===5){hm=8;dm=1.2}else if(ty===6){hm=1.3;dm=1.1}else if(ty===7){hm=10;dm=1.3}else if(ty===9){hm=1.4;dm=1.15}else if(ty===10){hm=11;dm=1.35}else if(ty===11){hm=1.6;dm=1.25}else if(ty===12){hm=2.2;dm=1.1}else if(ty===13){hm=14;dm=.95}else if(ty===14){hm=2.6;dm=1.15}else if(ty===15){hm=18;dm=.8}else if(ty===16){hm=20;dm=.85}else if(ty===17){hm=2.8;dm=1.2}else if(ty===18){hm=22;dm=.85}else if(ty===19){hm=2.8;dm=1.2}else if(ty===20){hm=3;dm=1.25}else if(ty===21){hm=3.2;dm=1.3}else if(ty===22){hm=22;dm=.9}else if(ty===23){hm=26;dm=.95}else if(ty===24){hm=3.6;dm=1.3}else if(ty===25){hm=30;dm=1}else if(ty===26){hm=34;dm=1.15}else if(ty===27){hm=3.8;dm=1.35}else if(ty===28){hm=38;dm=1.2}else if(ty===30){hm=4;dm=1.35}else if(ty===31){hm=42;dm=1.25}else if(ty===33){return[1000000,Math.round(db*1.4)]}return[Math.round(hb*hm),Math.round(db*dm)]}
+function mst(ty,big,lv){const hb=40+3*lv,db=6+.3*lv;let hm=1,dm=1;if(ty===0&&big){hm=6;dm=1.8}else if(ty===2){hm=4;dm=1.3}else if(ty===5){hm=8;dm=1.2}else if(ty===6){hm=1.3;dm=1.1}else if(ty===7){hm=10;dm=1.3}else if(ty===9){hm=1.4;dm=1.15}else if(ty===10){hm=11;dm=1.35}else if(ty===11){hm=1.6;dm=1.25}else if(ty===12){hm=2.2;dm=1.1}else if(ty===13){hm=14;dm=.95}else if(ty===14){hm=2.6;dm=1.15}else if(ty===15){hm=18;dm=.8}else if(ty===16){hm=20;dm=.85}else if(ty===17){hm=2.8;dm=1.2}else if(ty===18){hm=22;dm=.85}else if(ty===19){hm=2.8;dm=1.2}else if(ty===20){hm=3;dm=1.25}else if(ty===21){hm=3.2;dm=1.3}else if(ty===22){hm=22;dm=.9}else if(ty===23){hm=26;dm=.95}else if(ty===24){hm=3.6;dm=1.3}else if(ty===25){hm=30;dm=1}else if(ty===26){hm=34;dm=1.15}else if(ty===27){hm=3.8;dm=1.35}else if(ty===28){hm=38;dm=1.2}else if(ty===30){hm=4;dm=1.35}else if(ty===31){hm=42;dm=1.25}else if(ty===36){hm=4.2;dm=1.3}else if(ty===37){hm=4.8;dm=1.35}else if(ty===38){hm=5.6;dm=1.4}else if(ty===39){hm=45;dm=1.3}else if(ty===33){return[1000000,Math.round(db*1.4)]}return[Math.round(hb*hm),Math.round(db*dm)]}
 // SPECIAL = quái chỉ chạy ở client (Shank, Leviathan, cá sấu, Law...). CLAI = boss AI chạy ở client nhưng MÁU + CHẾT + HỒI SINH do server giữ chung
 const SPECIAL=new Set([3,8,16,25,26]),CLAI=new Set([15,18,22,23,28,31]);
 let MB=[];
@@ -121,7 +121,7 @@ function canCast(ws,i,t){const s=ws.st;
 function moveOK(ws,nx,ny,t){const s=ws.st;if(!s.has){s.has=1;return{x:nx,y:ny}}
  const dt=Math.max(.05,(t-s.lastP)/1000),d=Math.hypot(nx-s.x,ny-s.y);
  if(d>RULE.TELE)return{x:nx,y:ny,tp:1};                      // dịch chuyển giữa vùng
- const mx=RULE.MAXSPD*dt+24;
+ const mx=RULE.MAXSPD*dt+260;
  if(d>mx){const k=mx/d;return{x:Math.round(s.x+(nx-s.x)*k),y:Math.round(s.y+(ny-s.y)*k),fix:1}}
  return{x:nx,y:ny}}
 // Ngân sách sát thương (token bucket) theo cấp: chặn one-shot / hack damage
@@ -153,6 +153,16 @@ function rmLeave(ws){const r=ws.room;if(!r)return;ws.room=null;r.mem.delete(ws);
 setInterval(()=>{const t=now();for(const r of [...ROOMS.values()]){if(!r.go)continue;
  if(t>=r.go){ROOMS.delete(r.id);r.mem.forEach(c=>{c.room=null;snd(c,{t:'rg',id:r.id,k:r.k})});rmList()}else rmMem(r)}},1000);
 
+// ===== ĐẤU TRƯỜNG BIG MOM (k=7) / KATAKURI (k=8) DÙNG CHUNG: ai bước vào cổng được xếp vào cùng 1 trận (zone d<k>r<id>); trận hạ boss xong thì lần sau mở trận mới =====
+const CKA={7:null,8:null},CKMAX=8,CKW={7:0,8:0};   // CKW: giờ cổng chung đóng (ai phá xiềng xích thì cổng mở cho cả server 10 phút hoặc tới khi boss chết)
+const ckwMsg=(k,by,id)=>({t:'ckw',k,left:CKW[k]>now()?CKW[k]-now():0,by:by||'',id:id||0});
+setInterval(()=>{const t=now();for(const k of[7,8])if(CKW[k]&&CKW[k]<=t){CKW[k]=0;bcast(ckwMsg(k))}},1000);
+const ckaCount=(k,id)=>{let n=0;wss.clients.forEach(c=>{if(c.readyState===1&&c.z==='d'+k+'r'+id)n++});return n};
+function ckaMark(ws,m){if(!Array.isArray(m.k)||!m.k.length)return;const x=/^d([78])r(\d+)$/.exec(ws.z);if(!x)return;const a=CKA[x[1]];if(a&&a.id===+x[2]){a.dead=1;if(CKW[x[1]]){CKW[x[1]]=0;bcast(ckwMsg(+x[1]))}}} // host báo có quái chết trong trận = boss đã bị hạ
+function ckaJoin(ws,k,t){let a=CKA[k];
+ if(a&&(a.dead||(t-a.born>20000&&!ckaCount(k,a.id))||ckaCount(k,a.id)>=CKMAX))a=null;   // trận đã xong / bỏ trống / đầy -> mở trận mới
+ if(!a)a=CKA[k]={id:rid++,dead:0,born:t};
+ snd(ws,{t:'cg',k,id:a.id})}
 // ===== CỔNG HẦM NGỤC VÔ TẬN: cứ 5 phút xuất hiện 1 cổng ở 1 đảo bất kỳ, biến mất sau 50 giây; vào cổng -> sảnh chờ 20 giây -> cùng vào (vùng riêng d5r<id>) =====
 // Chỉnh ở đây (có thể đặt biến môi trường PT_GAP=giây để thử nhanh, ví dụ PT_GAP=30)
 const PTC={GAP:(+process.env.PT_GAP||300)*1000,LIFE:120000,LOBBY:30000,MAXP:4,ISL:[0,1,2,3,4,5,6,7,8,9,10,12],RK:[35,22,15,10,8,6,4]}; // RK = % xuất hiện cổng E,D,C,B,A,S,Đỏ (cộng đủ 100)
@@ -178,11 +188,11 @@ wss.on('connection',ws=>{
   if(wss.clients.size>MAX){ws.close();return}
   ws.id=nid++;ws.z='w';ws.n='Hải tặc';ws.last=0;ws.lastC=0;
   ws.st={x:0,y:0,f:1,lv:1,hp:100,sky:0,lab:0,app:app({}),has:0,lastP:now(),seen:now(),lastSkill:0,lastBasic:0,slot:{},win:[],dtok:RULE.DPS_BASE*RULE.DPS_WIN,dlast:now(),rtt:0};
-  ws.send(JSON.stringify({t:'v',v:10,id:ws.id,ts:now()}));snd(ws,{t:'rl',a:[...ROOMS.values()].map(rmPub)});if(CHAT.length)snd(ws,{t:'ch',a:CHAT});snd(ws,{t:'fl',a:[...GF.values()].map(f=>gfPub(f,now()))});
+  ws.send(JSON.stringify({t:'v',v:11,id:ws.id,ts:now()}));snd(ws,{t:'rl',a:[...ROOMS.values()].map(rmPub)});if(CHAT.length)snd(ws,{t:'ch',a:CHAT});snd(ws,{t:'fl',a:[...GF.values()].map(f=>gfPub(f,now()))});
   // Gửi ngay ảnh chụp tất cả người đang online để người mới thấy đủ, không phải đợi gói 'p'
   ply().forEach(c=>{if(c!==ws&&c.st.has)ws.send(JSON.stringify(pub(c)))});
   for(const ty in DB){if(+ty===29||+ty===34)continue;ws.send(JSON.stringify(+ty===8?{t:'lv',id:0}:{t:'bo',ty:+ty}))}
-  snd(ws,wbMsg());if(IG.on)snd(ws,{t:'ig',on:1,left:Math.max(0,IG.end-now())});if(PT.on)snd(ws,ptMsg());   // boss đang sống: người mới vào cũng thấy
+  snd(ws,wbMsg());for(const k of[7,8])if(CKW[k]>now())snd(ws,ckwMsg(k));if(IG.on)snd(ws,{t:'ig',on:1,left:Math.max(0,IG.end-now())});if(PT.on)snd(ws,ptMsg());   // boss đang sống: người mới vào cũng thấy
   const out=(o,skip,zone)=>bcast(o,skip,zone);
   ws.on('pong',()=>{ws.st.seen=now()});
   ws.on('message',d=>{let m;try{m=JSON.parse(d)}catch(e){return}
@@ -218,8 +228,11 @@ wss.on('connection',ws=>{
     else if(m.t==='pj'){if(t-(ws.lastPJ||0)<500)return;ws.lastPJ=t;plJoin(ws)}
     else if(m.t==='pq'){plLeave(ws,1)}
     else if(m.t==='ps'){const l=ws.lob;if(l&&l.mem.size>=2&&t-(ws.lastPS||0)>1000){ws.lastPS=t;plGo(l)}}   // từ 2 người trở lên: bấm Bắt đầu là cùng vào ngay
+    else if(m.t==='ko'){if(t-(ws.lastKO||0)<1000)return;ws.lastKO=t;const k=m.k|0;if((k!==7&&k!==8)||(ws.z!=='w'&&ws.z!=='sky')||CKW[7]>t||CKW[8]>t)return;
+      CKW[k]=t+600000;CKA[k]={id:rid++,dead:0,born:t};bcast(ckwMsg(k,ws.n,ws.id))}   // có người triệu hồi: báo cho TẤT CẢ để cổng hiện ở mọi máy
+    else if(m.t==='ck'){if(t-(ws.lastCK||0)<500)return;ws.lastCK=t;const k=m.k|0;if(k!==7&&k!==8)return;rmLeave(ws);plLeave(ws,1);ckaJoin(ws,k,t)}
     else if(m.t==='dp'){if(t-(ws.lastD||0)<50||!Array.isArray(m.a)||!/^d[0-9]r/.test(ws.z))return;ws.lastD=t;   // host phòng dungeon gửi vị trí quái, server chuyển cho cả phòng
-      out({t:'dp',id:ws.id,w:sn(m.w,0,60),f:m.f==null||!Number.isFinite(+m.f)?null:+m.f,a:m.a.slice(0,40).map(r=>[String(r[0]).slice(0,48),num(r[1]),num(r[2]),cs(r[3]),r[4]==null?null:sn(r[4],0,20000000)]),k:Array.isArray(m.k)?m.k.slice(0,60).map(q=>String(q).slice(0,48)):[]},ws,ws.z)}
+      ckaMark(ws,m);out({t:'dp',id:ws.id,w:sn(m.w,0,60),f:m.f==null||!Number.isFinite(+m.f)?null:+m.f,a:m.a.slice(0,40).map(r=>[String(r[0]).slice(0,48),num(r[1]),num(r[2]),cs(r[3]),r[4]==null?null:sn(r[4],0,20000000)]),k:Array.isArray(m.k)?m.k.slice(0,60).map(q=>String(q).slice(0,48)):[]},ws,ws.z)}
     else if(m.t==='dh'){if(t-(ws.lastDH||0)<30||!Array.isArray(m.a)||!/^d[0-9]r/.test(ws.z))return;ws.lastDH=t;   // người không phải host báo sát thương (% máu) lên host
       out({t:'dh',id:ws.id,a:m.a.slice(0,20).map(r=>[String(r[0]).slice(0,48),sn(r[1],0,5000000)])},ws,ws.z)}
     else if(m.t==='mtab'){setTab(m.a);ws.send(JSON.stringify({t:'mn',n:MB.length}))}
