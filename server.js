@@ -49,7 +49,7 @@ const chAge=()=>CH?(Date.now()-CH.born)/1000:0;
 setInterval(()=>{if(CH&&Date.now()-CH.born>900000){CH=null;bcast({t:'cx'})}},30000);
 // ===== BOSS TRIỆU HỒI DÙNG CHUNG (Leviathan, Shank, Crocodile): server giữ máu / cái chết, AI chạy ở client =====
 // Leviathan máu trâu mặc định 2.000.000 (kể cả 1 người)
-const DYN={8:{id:9999,mx:2000000,x:2780,y:1010,th:.01},3:{id:9990,mx:3000,x:2790,y:185,th:.05},16:{id:9991,mx:mst(16,1,600)[0],x:1545,y:935,th:.03},29:{id:9992,mx:2000000,x:6450,y:534,th:.01},34:{id:9993,mx:1e15,x:9850,y:830,th:1},35:{id:9994,mx:5000000,x:9850,y:1400,th:.01}};   // 35 = NOBARA (Đảo Boss · Đấu Trường): 5 triệu máu, đánh chung, ≥1% sát thương mới có thưởng
+const DYN={8:{id:9999,mx:2000000,x:2780,y:1010,th:.01},3:{id:9990,mx:3000,x:2790,y:185,th:.05},16:{id:9991,mx:mst(16,1,600)[0],x:1545,y:935,th:.03},29:{id:9992,mx:2000000,x:6450,y:534,th:.01},34:{id:9993,mx:1e15,x:9850,y:830,th:1},35:{id:9994,mx:5000000,x:9850,y:1400,th:.01},50:{id:9995,mx:40000000,x:0,y:0,th:.0075}};   // 50 = GHOST SHIP (Thuyền Ma · boss thế giới): 40 triệu máu, vị trí gán lại mỗi lần xuất hiện, ≥0,75% sát thương (300k) mới được tính tham gia   // 35 = NOBARA (Đảo Boss · Đấu Trường): 5 triệu máu, đánh chung, ≥1% sát thương mới có thưởng
 const DID={};for(const k in DYN)DID[DYN[k].id]=+k;
 const DB={}; // ty -> {hp,mx,dd,born}
 function dynStart(ty){if(DB[ty]||!DYN[ty])return false;DB[ty]={hp:DYN[ty].mx,mx:DYN[ty].mx,dd:new Map(),born:Date.now()};return true}
@@ -73,6 +73,32 @@ setInterval(()=>{const t=Date.now();
  if(t>=IG.next&&dynStart(34)){IG.on=1;IG.adm=0;IG.end=t+IGC.DUR;bcast({t:'ig',on:1,left:IGC.DUR})}},1000);
 // Lệnh admin /*Summon Ichigo: triệu hồi Ichigo ngay (ở lại 5 phút, không ảnh hưởng chu kỳ 10 phút)
 function igSummon(t){if(IG.on||!dynStart(34))return false;IG.on=1;IG.adm=1;IG.blk=Math.floor(t/IGC.CYC);IG.end=t+IGC.DUR;bcast({t:'ig',on:1,left:IGC.DUR});return true}
+// ===== BOSS THẾ GIỚI GHOST SHIP (Thuyền Ma): mỗi 10 phút xuất hiện 1 lần ở vị trí BẤT KỲ trên biển, chỉ đứng 1 chỗ =====
+// Pha 1 (boss): 40 triệu máu, có đá để đứng xung quanh. Pha 2 (đảo): thuyền vỡ nứt, chìm → đảo trồi lên với 3 rương (Beli / Gem / Trái ác quỷ bất kỳ), mỗi người mở mỗi rương 1 lần.
+// Chỉnh số ở đây (ms):
+const GSC={CYC:600000,DUR:900000,ISLE:300000,CLEAR:240,OPEN_R:150,BELI:[500000,1000000],GEM:[40,80]};
+//  CYC = 10 phút SAU KHI sự kiện trước kết thúc (giống Ichigo) · DUR = thuyền ở lại tối đa 15 phút · ISLE = đảo ở lại 5 phút · CLEAR = khoảng cách an toàn tới đảo thường
+const GS_ISL=[[1576,324,500,275],[2780,324,300,230],[330,324,300,230],[1576,1000,300,230],[330,1000,300,230],[330,1330,280,200],[2700,1590,320,190],[4000,940,620,520],[5330,900,450,430],[6450,390,780,300],[6500,1270,700,320],[2020,1450,260,150],[2800,760,460,165],[9850,860,400,260],[9850,1400,400,230],[8400,900,760,640],[2780,1160,360,360],[3700,220,330,130]]; // [x,y,rx,ry] các đảo trên biển (+ xoáy nước Leviathan) để chọn chỗ không đè lên đảo
+const GS={ph:0,next:Date.now()+GSC.CYC,x:0,y:0,end:0,born:0,born2:0,rk:[],ch:[],ct:[],op:new Map(),adm:0}; // ph: 0 không có · 1 thuyền ma · 2 đảo rương
+const gsKey=c=>c.key||('id'+c.id),gsRnd=(a,b)=>a+Math.random()*(b-a),gsInt=a=>a[0]+Math.floor(Math.random()*(a[1]-a[0]+1));
+const gsFree=(x,y)=>GS_ISL.every(([cx,cy,rx,ry])=>Math.hypot((x-cx)/(rx+GSC.CLEAR),(y-cy)/(ry+GSC.CLEAR))>=1);
+const GS_SPOTS=(()=>{const a=[];for(let x=400;x<=10400;x+=60)for(let y=300;y<=1500;y+=60)if(gsFree(x,y))a.push([x,y]);return a})();   // lưới các điểm biển trống (tính 1 lần khi bật server)
+function gsPick(){for(let n=0;n<40&&GS_SPOTS.length;n++){const s=GS_SPOTS[Math.floor(Math.random()*GS_SPOTS.length)],x=Math.round(s[0]+gsRnd(-28,28)),y=Math.round(s[1]+gsRnd(-28,28));if(gsFree(x,y))return[x,y]}return GS_SPOTS.length?GS_SPOTS[0]:[5200,1560]}
+function gsRocks(){const o=[[-96,10,30],[96,10,30],[-46,54,28],[46,54,28]];   // 4 đá sát thân thuyền (đánh cận chiến) + 8 đá vòng ngoài
+ for(let k=0;k<8;k++){const a=k*Math.PI/4+gsRnd(-.18,.18),rr=k%2?gsRnd(225,285):gsRnd(150,185);o.push([Math.round(Math.cos(a)*rr),Math.round(Math.sin(a)*rr*.72),Math.round(gsRnd(26,34))])}
+ return o}
+function gsChests(){const o=[],a0=gsRnd(0,6.283);for(let k=0;k<3;k++){const a=a0+k*2.094+gsRnd(-.3,.3),q=gsRnd(.38,.72);o.push([Math.round(Math.cos(a)*210*q),Math.round(Math.sin(a)*135*q)])}return o}
+function gsShuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function gsMsg(c){const o=GS.ph===2&&c?GS.op.get(gsKey(c)):null;if(!GS.ph)return{t:'gs',ph:0};return{t:'gs',ph:GS.ph,x:GS.x,y:GS.y,left:Math.max(0,GS.end-Date.now()),age:Date.now()-(GS.ph===2?GS.born2:GS.born),rk:GS.rk,ch:GS.ph===2?GS.ch:[],op:o?[...o]:[]}}
+function gsBcast(){wss.clients.forEach(c=>{if(c.readyState===1)snd(c,gsMsg(c))})}
+function gsSpawn(t,adm){if(GS.ph)return false;const[x,y]=gsPick();DYN[50].x=x;DYN[50].y=y;if(!dynStart(50))return false;
+ GS.ph=1;GS.adm=adm?1:0;GS.x=x;GS.y=y;GS.born=t;GS.end=t+GSC.DUR;GS.rk=gsRocks();GS.ch=[];GS.ct=[];GS.op=new Map();gsBcast();return true}
+function gsDead(t){if(GS.ph!==1)return;GS.ph=2;GS.born2=t;GS.end=t+GSC.ISLE;GS.ch=gsChests();GS.ct=gsShuf(['beli','gem','fruit']);GS.op=new Map();gsBcast()}   // thuyền bị hạ → đảo trồi lên
+function gsStop(why){if(!GS.ph)return;GS.ph=0;if(!GS.adm)GS.next=Date.now()+GSC.CYC;GS.adm=0;if(DB[50]){delete DB[50];bcast({t:'md',i:DYN[50].id,by:[]})}bcast({t:'gs',ph:0,why})}
+setInterval(()=>{const t=Date.now();
+ if(!GS.ph){if(!wss.clients.size){GS.next=t+GSC.CYC;return}if(t>=GS.next)gsSpawn(t,0);return}
+ if(!wss.clients.size){gsStop('empty');return}   // server trống thì dọn sự kiện, đồng hồ 10 phút tính lại
+ if(GS.ph===1){if(t>=GS.end||!DB[50])gsStop('timeout')}else if(t>=GS.end)gsStop('isle')},1000);
 // ===== QUÁI THƯỜNG TẤT CẢ ĐẢO do server điều khiển (AI, máu, đánh người, hồi sinh) =====
 function mst(ty,big,lv){const hb=40+3*lv,db=6+.3*lv;let hm=1,dm=1;if(ty===0&&big){hm=6;dm=1.8}else if(ty===2){hm=4;dm=1.3}else if(ty===5){hm=8;dm=1.2}else if(ty===6){hm=1.3;dm=1.1}else if(ty===7){hm=10;dm=1.3}else if(ty===9){hm=1.4;dm=1.15}else if(ty===10){hm=11;dm=1.35}else if(ty===11){hm=1.6;dm=1.25}else if(ty===12){hm=2.2;dm=1.1}else if(ty===13){hm=14;dm=.95}else if(ty===14){hm=2.6;dm=1.15}else if(ty===15){hm=18;dm=.8}else if(ty===16){hm=20;dm=.85}else if(ty===17){hm=2.8;dm=1.2}else if(ty===18){hm=22;dm=.85}else if(ty===19){hm=2.8;dm=1.2}else if(ty===20){hm=3;dm=1.25}else if(ty===21){hm=3.2;dm=1.3}else if(ty===22){hm=22;dm=.9}else if(ty===23){hm=26;dm=.95}else if(ty===24){hm=3.6;dm=1.3}else if(ty===25){hm=30;dm=1}else if(ty===26){hm=34;dm=1.15}else if(ty===27){hm=3.8;dm=1.35}else if(ty===28){hm=38;dm=1.2}else if(ty===30){hm=4;dm=1.35}else if(ty===31){hm=42;dm=1.25}else if(ty===36){hm=4.2;dm=1.3}else if(ty===37){hm=4.8;dm=1.35}else if(ty===38){hm=5.6;dm=1.4}else if(ty===39){hm=45;dm=1.3}else if(ty===33){return[1000000,Math.round(db*1.4)]}return[Math.round(hb*hm),Math.round(db*dm)]}
 // SPECIAL = quái chỉ chạy ở client (Shank, Leviathan, cá sấu, Law...). CLAI = boss AI chạy ở client nhưng MÁU + CHẾT + HỒI SINH do server giữ chung
@@ -138,7 +164,10 @@ const byName=n=>{n=String(n||'').trim().toLowerCase();let r=null;wss.clients.for
 const byId=id=>{id=id|0;let r=null;wss.clients.forEach(c=>{if(c.readyState===1&&c.id===id)r=c});return r};
 const snd=(c,o)=>{try{if(c&&c.readyState===1)c.send(JSON.stringify(o))}catch(e){}};
 const ilist=(a,mx)=>Array.isArray(a)?[...new Set(a.map(v=>sn(v,0,255)))].slice(0,mx):[];
-const cleanOff=o=>{o=o&&typeof o==='object'?o:{};return{b:clamp(Math.floor(+o.b||0),0,1e12),g:clamp(Math.floor(+o.g||0),0,1e9),sw:ilist(o.sw,30),me:ilist(o.me,10).filter(i=>i>0),fr:Number.isInteger(o.fr)&&o.fr>=0&&o.fr<256?o.fr:-1}};
+// nguyên liệu được phép trade (rèn vũ khí / học melee / cường hoá)
+const TRK=new Set(['bone', 'skin', 'lscale', 'fang', 'claw', 'shard', 'soul', 'jwf', 'jws', 'jwh', 'tok', 'sixe', 'gcrk', 'gsoul', 'gawk', 'gblind', 'yjht', 'yjtb', 'yjcl', 'igs', 'igf', 'iga', 'gnk', 'nsn', 'nhs', 'nsb', 'bsun', 'bdrk', 'kht', 'kky', 'klg', 'bgm', 'pgm']);
+const cleanIt=o=>{const r={};if(o&&typeof o==='object'&&!Array.isArray(o)){let n=0;for(const k of Object.keys(o)){if(!TRK.has(k)||n>=40)continue;const v=clamp(Math.floor(+o[k]||0),0,99999);if(v>0){r[k]=v;n++}}}return r};
+const cleanOff=o=>{o=o&&typeof o==='object'?o:{};return{b:clamp(Math.floor(+o.b||0),0,1e12),g:clamp(Math.floor(+o.g||0),0,1e9),sw:ilist(o.sw,30),me:ilist(o.me,10).filter(i=>i>0),fr:Number.isInteger(o.fr)&&o.fr>=0&&o.fr<256?o.fr:-1,it:cleanIt(o.it)}};
 const trPeer=ws=>ws.trade?(ws.trade.a===ws?ws.trade.b:ws.trade.a):null;
 function endTrade(ws,notify){const T=ws.trade;if(!T)return;const p=trPeer(ws);ws.trade=null;if(p){p.trade=null;if(notify)snd(p,{t:'tc'})}}
 
@@ -191,8 +220,8 @@ wss.on('connection',ws=>{
   ws.send(JSON.stringify({t:'v',v:11,id:ws.id,ts:now()}));snd(ws,{t:'rl',a:[...ROOMS.values()].map(rmPub)});if(CHAT.length)snd(ws,{t:'ch',a:CHAT});snd(ws,{t:'fl',a:[...GF.values()].map(f=>gfPub(f,now()))});
   // Gửi ngay ảnh chụp tất cả người đang online để người mới thấy đủ, không phải đợi gói 'p'
   ply().forEach(c=>{if(c!==ws&&c.st.has)ws.send(JSON.stringify(pub(c)))});
-  for(const ty in DB){if(+ty===29||+ty===34)continue;ws.send(JSON.stringify(+ty===8?{t:'lv',id:0}:{t:'bo',ty:+ty}))}
-  snd(ws,wbMsg());for(const k of[7,8])if(CKW[k]>now())snd(ws,ckwMsg(k));if(IG.on)snd(ws,{t:'ig',on:1,left:Math.max(0,IG.end-now())});if(PT.on)snd(ws,ptMsg());   // boss đang sống: người mới vào cũng thấy
+  for(const ty in DB){if(+ty===29||+ty===34||+ty===50)continue;ws.send(JSON.stringify(+ty===8?{t:'lv',id:0}:{t:'bo',ty:+ty}))}
+  snd(ws,wbMsg());for(const k of[7,8])if(CKW[k]>now())snd(ws,ckwMsg(k));if(IG.on)snd(ws,{t:'ig',on:1,left:Math.max(0,IG.end-now())});if(GS.ph)snd(ws,gsMsg(ws));if(PT.on)snd(ws,ptMsg());   // boss đang sống: người mới vào cũng thấy
   const out=(o,skip,zone)=>bcast(o,skip,zone);
   ws.on('pong',()=>{ws.st.seen=now()});
   ws.on('message',d=>{let m;try{m=JSON.parse(d)}catch(e){return}
@@ -217,6 +246,8 @@ wss.on('connection',ws=>{
       if(m.rel){ws.st.lastSkill=t;ws.st.slot[i]=t}
       // vị trí phát chiêu = vị trí server đang giữ (không tin x,y client gửi kèm)
       out(Object.assign({t:'a',id:ws.id,i,ang:clamp(+m.ang||0,-7,7),x:ws.st.x,y:ws.st.y,f:m.f<0?-1:1,rel:m.rel?1:0,pw:clamp(+m.pw||0,0,3),ts:t},app(m)),ws,ws.z)}
+    else if(m.t==='nb'){if(t-(ws.lastNB||0)<30)return;ws.lastNB=t;const k=String(m.k||'');if(k!=='zh'&&k!=='ch'&&k!=='cl')return;   // Napoleon BM: đòn trúng, chuyển tiếp cho người cùng vùng để thấy đủ hiệu ứng
+      out({t:'nb',id:ws.id,k,x:clamp(Math.floor(+m.x||0),0,11000),y:clamp(Math.floor(+m.y||0),0,3000),a:clamp(+m.a||0,-7,7),b:clamp(+m.b||0,-7,7)},ws,ws.z)}
     else if(m.t==='bp'){if(t-(ws.lastBP||0)<50)return;ws.lastBP=t;
       if(Array.isArray(m.a))for(const r of m.a.slice(0,8)){const mb=MB[r[0]|0];if(!mb||!mb.cl||mb.dead||mb.host!==ws)continue;const x=num(r[1]),y=num(r[2]);if(Math.hypot(x-mb.hx,y-mb.hy)>2500)continue;mb.x=x;mb.y=y;mb.s=cs(r[3])}
       if(Array.isArray(m.d))for(const r of m.d.slice(0,3)){const ty=r[0]|0,b=DB[ty];if(!b||b.host!==ws)continue;const x=num(r[1]),y=num(r[2]);if(Math.hypot(x-DYN[ty].x,y-DYN[ty].y)>4000)continue;b.x=x;b.y=y;b.s=cs(r[3])}}
@@ -240,7 +271,7 @@ wss.on('connection',ws=>{
       if(Math.hypot((ws.px||0)-D.x,(ws.py||0)-D.y)>1600)return;
       const bud=dmgBudget(ws,t);let d=Math.min(Math.max(0,+m.d||0),b.mx,bud);if(!d)return;
       ws.st.dtok-=d;b.hp-=d;b.dd.set(ws.id,(b.dd.get(ws.id)||0)+d);
-      if(b.hp<=0){const by=[...b.dd].filter(([id,v])=>v>=b.mx*D.th).map(x=>x[0]);delete DB[ty];if(ty===8){LVDIED=t;LVT=t}out({t:'md',i:D.id,by},null);if(ty===29)wbStop(true)}}
+      if(b.hp<=0){const by=[...b.dd].filter(([id,v])=>v>=b.mx*D.th).map(x=>x[0]);delete DB[ty];if(ty===8){LVDIED=t;LVT=t}out({t:'md',i:D.id,by},null);if(ty===29)wbStop(true);if(ty===50)gsDead(t)}}
     else if(m.t==='dmg'){const mb=MB[m.i|0];if(!mb||mb.dead||ws.z!==mb.z)return;
       if(Math.hypot((ws.px||0)-mb.x,(ws.py||0)-mb.y)>(mb.cl?1600:700))return;
       const bud=dmgBudget(ws,t);let d=Math.min(Math.max(0,+m.d||0),mb.mx,bud);if(!d)return;
@@ -260,12 +291,17 @@ wss.on('connection',ws=>{
     else if(m.t==='adm'){if((ws.fails|0)>=5||t-(ws.lastAdm||0)<1000)return;ws.lastAdm=t;
       if(AK&&eqKey(String(m.k||'').slice(0,64),AK)){ws.admin=1;snd(ws,{t:'adm',ok:1})}else{ws.fails=(ws.fails|0)+1;snd(ws,{t:'adm',ok:0})}}
     else if(m.t==='igs'){if(!ws.admin)return;if(t-(ws.lastIG||0)<2000)return;ws.lastIG=t;snd(ws,{t:'igr',ok:igSummon(t)?1:0})}   // admin: triệu hồi Ichigo
+    else if(m.t==='gso'){if(GS.ph!==2||ws.z!=='w'||t-(ws.lastGO||0)<400)return;ws.lastGO=t;const c=m.c|0,p=GS.ch[c];if(!p)return;   // mở rương đảo Ghost Ship: phải đứng gần, mỗi người mở mỗi rương 1 lần
+      if(Math.hypot((ws.px||0)-(GS.x+p[0]),(ws.py||0)-(GS.y+p[1]))>GSC.OPEN_R){snd(ws,{t:'gsr',c,ok:-1});return}
+      const k=gsKey(ws);let o=GS.op.get(k);if(!o){o=new Set();GS.op.set(k,o)}
+      if(o.has(c)){snd(ws,{t:'gsr',c,ok:0});return}o.add(c);const ty=GS.ct[c];snd(ws,{t:'gsr',c,ok:1,k:ty,v:ty==='beli'?gsInt(GSC.BELI):ty==='gem'?gsInt(GSC.GEM):0})}
+    else if(m.t==='gss'){if(!ws.admin||t-(ws.lastGSS||0)<2000)return;ws.lastGSS=t;snd(ws,{t:'gsa',ok:gsSpawn(t,1)?1:0})}   // admin: triệu hồi Ghost Ship ngay (không ảnh hưởng chu kỳ 10 phút)
     else if(m.t==='lv'){if(DB[8]||CH||t-(LVT||0)<10000)return;LVT=t;dynStart(8);out({t:'lv',id:ws.id},ws)}
     else if(m.t==='bo'){const ty=m.ty|0;if(ty!==3&&ty!==16&&ty!==35)return;if(ty===35&&((ws.z!=='w'&&ws.z!=='sky')||Math.hypot((ws.px||0)-DYN[35].x,(ws.py||0)-DYN[35].y)>1600))return;if(dynStart(ty))out({t:'bo',ty},ws)}
     else if(m.t==='cs'){if(CH){if(chAge()<10&&!(ws.key&&CH.opened.has(ws.key)))ws.send(JSON.stringify({t:'cs',tier:CH.tier,age:chAge()}));return}
       if(t-LVDIED>30000)return;CH={tier:sn(m.tier,0,2),born:t,opened:new Set()};out({t:'cs',tier:CH.tier,age:0},ws)}
     else if(m.t==='co'){if(!CH)return;CH.opened.add(ws.key||('id'+ws.id));out({t:'co',id:ws.id},ws)}
-    else if(m.t==='sk'){if(!okKey(m.k))return;ws.key=m.k;const r=SAVES[m.k];ws.send(JSON.stringify({t:'sg',ver:r?r.ver:0,d:r?r.d:null}));if(CH&&!CH.opened.has(m.k))ws.send(JSON.stringify({t:'cs',tier:CH.tier,age:chAge()}))}
+    else if(m.t==='sk'){if(!okKey(m.k))return;ws.key=m.k;if(GS.ph===2)snd(ws,gsMsg(ws));const r=SAVES[m.k];ws.send(JSON.stringify({t:'sg',ver:r?r.ver:0,d:r?r.d:null}));if(CH&&!CH.opened.has(m.k))ws.send(JSON.stringify({t:'cs',tier:CH.tier,age:chAge()}))}
     else if(m.t==='sp'){if(!ws.key||t-(ws.lastSP||0)<2000)return;ws.lastSP=t;
       let d=typeof m.d==='string'?m.d:'';if(!d||d.length>200000)return;if(ws.admin){try{JSON.parse(d)}catch(e){return}}else{d=cleanSave(d);if(!d)return}
       const r=SAVES[ws.key];
