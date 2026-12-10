@@ -1824,7 +1824,7 @@ if(e.t1<=0&&d<340){e.sk=1;e.t1=rg?4:6;const N=rg?8:6,dm=e.dm;e.cw=.7+N*.1+.1;e.r
 if(e.t2<=0&&d>60){e.sk=2;e.cw=.5;e.rm=.6;e.t2=rg?5:8;F.push({k:'txt',x:e.x,y:e.y-34,s:'SHAMBLES!',life:.6});sfx.charge();return}}
 if(d>26){const sp=rg?66:54;e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt}
 if(d<38&&e.cd<=0){e.cd=rg?.9:1.2;F.push({k:'eslash',x:e.x,y:e.y,a:Math.atan2(dy,dx),life:.2});sfx.slash();T(.2,()=>{if(Math.hypot(P.x-e.x,P.y-e.y)<50)hurt(e.dm*.8)})}}
-function lawDie(e){LAB.q=0;LAB.done=1;LAB.raid=1;LAB.dun=1;BELI+=40000;giveExp(250000);F.push({k:'txt',x:e.x,y:e.y-44,s:'+250000 EXP +40000 Beli',life:1.4});sflash(.5,'#9fe8ff');sh(14);sfx.boom(80);burst(e.x,e.y,['#5ad0ff','#fff','#ffe23a'],50,260,20);banner('★ ĐÃ HẠ TRAFALGAR LAW ★','Đã mở khoá Raid & Dungeon!');toast('Xong nhiệm vụ! +250000 EXP, +40000 Beli. Raid & Dungeon đã mở khoá');saveGame()}
+function lawDie(e){if(LAB.done){sflash(.4,'#9fe8ff');sh(10);burst(e.x,e.y,['#5ad0ff','#fff','#ffe23a'],30,220,16);banner('★ ĐÃ HẠ TRAFALGAR LAW ★','Tính cho nhiệm vụ Rider');saveGame();return}LAB.q=0;LAB.done=1;LAB.raid=1;LAB.dun=1;BELI+=40000;giveExp(250000);F.push({k:'txt',x:e.x,y:e.y-44,s:'+250000 EXP +40000 Beli',life:1.4});sflash(.5,'#9fe8ff');sh(14);sfx.boom(80);burst(e.x,e.y,['#5ad0ff','#fff','#ffe23a'],50,260,20);banner('★ ĐÃ HẠ TRAFALGAR LAW ★','Đã mở khoá Raid & Dungeon!');toast('Xong nhiệm vụ! +250000 EXP, +40000 Beli. Raid & Dungeon đã mở khoá');saveGame()}
 function labEnter(){P.lab=1;P.sky=1;P.boat=0;P.x=LBE.x;P.y=LBE.y-64;P.dash=0;P.zg=null;ch=null;P.dcd2=1;if(LAB.q&&!LAB.done&&!E.some(q=>q.ty===25))E.push(mkLaw());snapCam();sflash(.6,'#9fe8ff');sfx.boom(40);banner('🧪 PHÒNG THÍ NGHIỆM 🧪',LAB.q&&!LAB.done?'Trafalgar Law đang chờ ngươi!':'Cửa phía dưới dẫn ra đảo')}
 function labExit(){P.lab=0;P.sky=0;P.x=LBD.x;P.y=LBD.y+42;P.dash=0;P.zg=null;ch=null;P.dcd2=1;snapCam();sflash(.5,'#fff');toast('Bạn đã ra khỏi phòng thí nghiệm')}
 function labTick(dt){P.dcd2=(P.dcd2||0)-dt;dgTick(dt);if(P.lab){P.x=Math.max(LBR.x+14,Math.min(LBR.x+LBR.w-14,P.x));P.y=Math.max(LBR.y+56,Math.min(LBR.y+LBR.h-6,P.y));if(!DG.on&&P.dcd2<=0&&P.y>LBR.y+LBR.h-16&&Math.abs(P.x-LBE.x)<24){RT?leaveTemple():labExit()}}
@@ -11021,7 +11021,7 @@ const DCDS=[dcdZ,dcdX,dcdC];
 const TFI_RATE=.005,TFI_PITY=200,MRS_RATE=.005,MRS_PITY=250,KAW_RATE=.05,JBK_RATE=.01,JBK_PITY=100;
 const SHK_KAW=5,SHK_JBK=2,SHK_BELI=300000000,SHK_GEM=20000,DCD_BELI=400000000,DCD_GEM=50000;
 const DCQ=[{n:'Kamen Rider Faiz',w:'Thế giới Faiz',beli:5000000,gem:200,o:[{k:'ty',v:15,n:'Enel',c:3},{k:'ty',v:18,n:'Akainu',c:2}]},
- {n:'Kamen Rider Blade',w:'Thế giới Blade',beli:8000000,gem:300,o:[{k:'ty',v:8,n:'Leviathan (biển)',c:3},{k:'ty',v:25,n:'Trafalgar Law',c:3}]},
+ {n:'Kamen Rider Blade',w:'Thế giới Blade',beli:8000000,gem:300,o:[{k:'ty',v:8,n:'Leviathan (biển)',c:3},{k:'ty',v:25,n:'Trafalgar Law (phòng thí nghiệm)',c:3}]},
  {n:'Kamen Rider Hibiki',w:'Thế giới Hibiki',beli:12000000,gem:400,o:[{k:'ty',v:3,n:'Shanks',c:3},{k:'bl',v:'Doflamingo',n:'Doflamingo (Challenge)',c:1},{k:'bl',v:'Kaido',n:'Kaido (Challenge)',c:1}]},
  {n:'Kamen Rider Kabuto',w:'Thế giới Kabuto',beli:20000000,gem:500,o:[{k:'ty',v:54,n:'Hydra (Sea 2)',c:2},{k:'ty',v:29,n:'Râu Trắng',c:3},{k:'bl',v:'Big Mom',n:'Big Mom (Challenge)',c:1}]},
  {n:'Kamen Rider Den-O',w:'Thế giới Den-O',beli:40000000,gem:800,o:[{k:'ty',v:54,n:'Hydra (Sea 2)',c:3},{k:'ty',v:29,n:'Râu Trắng',c:5},{k:'bl',v:'Kaido',n:'Kaido (Challenge)',c:2},{k:'bl',v:'Gol D. Roger',n:'Gol D. Roger (Challenge)',c:1}]}];
@@ -11056,6 +11056,10 @@ function renderSHKShop(){const di=ME.findIndex(x=>x.shk),it=ME[di],has=own.me.in
 function buyShk(){const di=ME.findIndex(x=>x.shk);if(di<0||own.me.includes(di))return;if(!own.me.includes(ME.findIndex(x=>x.ka))){toast('Cần học Karate Người Cá trước!');return}if((MAT.kaw|0)<SHK_KAW||(MAT.jbk|0)<SHK_JBK||BELI<SHK_BELI||MAT.gem<SHK_GEM){toast('Chưa đủ nguyên liệu / Beli / Gem!');return}
  MAT.kaw-=SHK_KAW;MAT.jbk-=SHK_JBK;BELI-=SHK_BELI;MAT.gem-=SHK_GEM;own.me.push(di);updTabs();saveGame();sflash(.45,'#2a9bff');sh(8);banner('🦈 SHARKMAN 🦈','Đã học võ Người Cá cấp cao! Mở 🎒 để dùng');renderSHKShop()}
 NPCX.push({x:462,y:1150,body:'#143a7a',hat:'#4ac8ff',nm:()=>'Sư phụ Hải Thần',mkr:()=>own.me.includes(ME.findIndex(x=>x.shk))?'':'$',lb:()=>'🦈 Học SHARKMAN (E)',f:()=>openSHKShop()});
+/* ---- Law hồi sinh trong phòng thí nghiệm khi nhiệm vụ Rider còn cần hạ Law ---- */
+function dcqNeedLaw(){const k=MAT.dq|0,q=DCQ[k];return !!q&&(MAT.dqa|0)===1&&q.o.some((o,i)=>o.k==='ty'&&o.v===25&&((MAT.dqp&&MAT.dqp[i])|0)<o.c)}
+{let wait=0;const _lt=labTick;labTick=function(dt){_lt.apply(this,arguments);if(!P.lab||DG.on||RT||QS.on||!LAB.done||!dcqNeedLaw()||E.some(q=>q.ty===25)){wait=Math.min(wait,5);if(E.some(q=>q.ty===25))wait=5;return}
+ wait-=dt;if(wait>0)return;wait=5;E.push(mkLaw());sflash(.3,'#5ad0ff');banner('☠ LAW XUẤT HIỆN ☠','Giữa phòng thí nghiệm · nhiệm vụ Rider')}}
 /* ---- Tsukasa Kadoya: chuỗi 5 nhiệm vụ Rider → Decadriver ---- */
 {const _ok5=onKill;onKill=function(e){try{if(!e.dg)dcqHit('ty',e.ty|0,e)}catch(err){}return _ok5.apply(this,arguments)}}
 {const _bk3=blbKill;blbKill=function(e){const r=_bk3.apply(this,arguments);try{if(BLBS[e.bi])dcqHit('bl',BLBS[e.bi].nm,null)}catch(err){}return r}}
