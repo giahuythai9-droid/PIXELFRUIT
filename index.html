@@ -6897,7 +6897,7 @@ let _na=0;const _netUse=use;use=function(i,src){const k=m*16+(i|0),pre=cd[k]||0,
 const _netRel=release;release=function(){const c=ch,k=m*16+(c?c.i:0),pre=cd[k]||0,r=_netRel.apply(this,arguments);if(c&&NET.ws&&!NETG.on&&(cd[k]||0)>pre+.001)netSend(Object.assign({t:'a',i:c.i|0,rel:1,pw:Math.min(3,c.t||0),ang:Math.atan2(aim.y,aim.x),x:P.x|0,y:P.y|0,f:P.f},netApp()));return r};
 function netAtkFx(m){const q=NET.peers[m.id];if(!q||q.z!==netZ())return;F.push({k:'eslash',x:q.x,y:q.y,a:+m.ang||0,life:.2});F.push({k:'ring',x:q.x,y:q.y,r:3,mx:18+((m.i|0)===9?0:10),c:'#ffd23a',life:.25})}
 /* ===== QUÁI THƯỜNG TẤT CẢ ĐẢO do SERVER điều khiển (vị trí, máu, đánh người, hồi sinh) ===== */
-let SVT=-99;const SVQ=[],SVTAB=[],SVSP=new Set([3,8,16,25,26]),CLAI=new Set([15,18,22,23,28,8,3,16,29,31,34,35]),BDYN={8:9999,3:9990,16:9991,29:9992,34:9993,35:9994};let NBS=false;
+let SVT=-99;const SVQ=[],SVTAB=[],SVSP=new Set([3,8,16,25,26]),CLAI=new Set([15,18,22,23,28,8,3,16,29,31,34,35,58]),BDYN={8:9999,3:9990,16:9991,29:9992,34:9993,35:9994};let NBS=false;
 const svOn=()=>NET.ws&&!NET.svBad&&performance.now()-SVT<2500;
 function netTag(){const fresh=!SVTAB.length;let k=0;for(const e of E){if(e.dg||e.rf||e.hx===undefined||SVSP.has(e.ty|0))continue;e.sv=k;e._sh=e.hp;if(fresh)SVTAB.push([e.hx|0,e.hy|0,e.ty|0,e.big?1:0,e.lv|0,e.hx>=10800?2:e.hy>=SKY0?1:0]);k++}}
 const _iE=initE;initE=function(){_iE();netTag()};try{netTag()}catch(e){}
