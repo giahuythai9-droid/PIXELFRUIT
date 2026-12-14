@@ -181,7 +181,7 @@ const byId=id=>{id=id|0;let r=null;wss.clients.forEach(c=>{if(c.readyState===1&&
 const snd=(c,o)=>{try{if(c&&c.readyState===1)c.send(JSON.stringify(o))}catch(e){}};
 const ilist=(a,mx)=>Array.isArray(a)?[...new Set(a.map(v=>sn(v,0,255)))].slice(0,mx):[];
 // nguyên liệu được phép trade (rèn vũ khí / học melee / cường hoá)
-const TRK=new Set(['bone', 'skin', 'lscale', 'fang', 'claw', 'shard', 'soul', 'jwf', 'jws', 'jwh', 'tok', 'sixe', 'gcrk', 'gsoul', 'gawk', 'gblind', 'yjht', 'yjtb', 'yjcl', 'igs', 'igf', 'iga', 'gnk', 'cdy', 'nsn', 'nhs', 'nsb', 'bsun', 'bdrk', 'kht', 'kky', 'klg', 'bgm', 'pgm']);
+const TRK=new Set(['bone', 'skin', 'lscale', 'fang', 'claw', 'shard', 'soul', 'jwf', 'jws', 'jwh', 'tok', 'sixe', 'gcrk', 'gsoul', 'gawk', 'gblind', 'yjht', 'yjtb', 'yjcl', 'igs', 'igf', 'iga', 'gnk', 'cdy', 'nsn', 'nhs', 'nsb', 'bsun', 'bdrk', 'kht', 'kky', 'klg', 'bgm', 'pgm', 'fsh', 'hat', 'dko', 'hsk']);
 const cleanIt=o=>{const r={};if(o&&typeof o==='object'&&!Array.isArray(o)){let n=0;for(const k of Object.keys(o)){if(!TRK.has(k)||n>=40)continue;const v=clamp(Math.floor(+o[k]||0),0,99999);if(v>0){r[k]=v;n++}}}return r};
 const cleanOff=o=>{o=o&&typeof o==='object'?o:{};return{b:clamp(Math.floor(+o.b||0),0,1e12),g:clamp(Math.floor(+o.g||0),0,1e9),sw:ilist(o.sw,30),me:ilist(o.me,10).filter(i=>i>0),fr:Number.isInteger(o.fr)&&o.fr>=0&&o.fr<256?o.fr:-1,it:cleanIt(o.it)}};
 const trPeer=ws=>ws.trade?(ws.trade.a===ws?ws.trade.b:ws.trade.a):null;
@@ -340,7 +340,7 @@ wss.on('connection',ws=>{
       ws.treq=0;const T={a:p,b:ws,o:{[p.id]:cleanOff(),[ws.id]:cleanOff()},l:{}};p.trade=T;ws.trade=T;
       snd(p,{t:'ts',with:ws.id,n:ws.n});snd(ws,{t:'ts',with:p.id,n:p.n})}
     else if(m.t==='tn'){const p=byId(m.to);if(ws.treq===(m.to|0))ws.treq=0;snd(p,{t:'tn',from:ws.id})}
-    else if(m.t==='to'){const T=ws.trade;if(!T)return;T.o[ws.id]=cleanOff(m.o);T.l={};snd(trPeer(ws),{t:'to',o:T.o[ws.id]})}
+    else if(m.t==='to'){const T=ws.trade;if(!T)return;const no=cleanOff(m.o);if(JSON.stringify(no)===JSON.stringify(T.o[ws.id]))return;T.o[ws.id]=no;T.l={};snd(trPeer(ws),{t:'to',o:T.o[ws.id]})}
     else if(m.t==='tk'){const T=ws.trade;if(!T)return;T.l[ws.id]=1;snd(trPeer(ws),{t:'tk'});
       if(T.l[T.a.id]&&T.l[T.b.id]){const a=T.a,b=T.b;a.trade=null;b.trade=null;
         snd(a,{t:'td',mine:T.o[a.id],theirs:T.o[b.id]});snd(b,{t:'td',mine:T.o[b.id],theirs:T.o[a.id]})}}
