@@ -136,7 +136,7 @@ setInterval(()=>{if(!MB.length&&!Object.keys(DB).length)return;const dt=.05,ps=[
    if(td>1600){m.far+=dt;if(m.far>10){m.hp=m.mx;m.dd.clear();m.far=0;m.x=m.hx;m.y=m.hy;m.host=null}}else m.far=0;continue}
   if(td>900){m.x=m.hx;m.y=m.hy;m.hp=m.mx;m.al=0;m.ret=0;m.dd.clear();continue}
   m.al-=dt;m.cd-=dt;
-  const hd=Math.hypot(m.x-m.hx,m.y-m.hy);if(hd>=(m.big?230:170)){m.ret=1;m.al=0}else if(hd<6)m.ret=0;
+  const hd=Math.hypot(m.x-m.hx,m.y-m.hy);if(m.pl>Date.now()){m.ret=0}else if(hd>=(m.big?230:170)){m.ret=1;m.al=0}else if(hd<6)m.ret=0;
   const ag=!m.ret&&(td<(m.big?150:120)||m.al>0);
   if(!ag){m.wu=0;m.ld=0;if(m.ret)m.hp=Math.min(m.mx,m.hp+m.mx*.15*dt);if(hd>5){const sp=m.ret?90:30;m.x+=(m.hx-m.x)/hd*sp*dt;m.y+=(m.hy-m.y)/hd*sp*dt}continue}
   const dx=T.px-m.x,dy=T.py-m.y,d=td||1;
@@ -164,7 +164,7 @@ function moveOK(ws,nx,ny,t){const s=ws.st;if(!s.has){s.has=1;return{x:nx,y:ny}}
  const dt=Math.max(.05,(t-s.lastP)/1000),d=Math.hypot(nx-s.x,ny-s.y);
  if(d>RULE.TELE)return{x:nx,y:ny,tp:1};                      // dịch chuyển giữa vùng
  const mx=RULE.MAXSPD*dt+260;
- if(d>mx){const k=mx/d;return{x:Math.round(s.x+(nx-s.x)*k),y:Math.round(s.y+(ny-s.y)*k),fix:1}}
+ /* đã tắt kéo lùi vị trí: bay nhanh / lag gói tin không còn bị dựt lại */
  return{x:nx,y:ny}}
 // Ngân sách sát thương (token bucket) theo cấp: chặn one-shot / hack damage
 function dmgBudget(ws,t){return Infinity} // đã tắt anti-cheat sát thương
@@ -296,6 +296,8 @@ wss.on('connection',ws=>{
        // boss: phải gây ≥3% máu mới có thưởng (chống ăn ké); quái thường: đánh trúng là có phần
        const by=[...mb.dd].filter(([id,v])=>!mb.cl||v>=mb.mx*.03).map(x=>x[0]);
        out({t:'md',i:mb.i,by},null,mb.z);mb.dd.clear()}}
+    else if(m.t==='mpull'){if(t-(ws.lastMP||0)<50||!Array.isArray(m.a))return;ws.lastMP=t;   // Soul Cane Z: lôi quái thường theo người chơi (server giữ vị trí quái)
+      for(const r of m.a.slice(0,30)){const mb=MB[r[0]|0];if(!mb||mb.dead||mb.cl||mb.z!==ws.z)continue;const x=num(r[1]),y=num(r[2]),px=ws.px||0,py=ws.py||0;if(Math.hypot(px-mb.x,py-mb.y)>700||Math.hypot(x-px,y-py)>260)continue;mb.x=x;mb.y=y;mb.al=Math.max(mb.al,3);mb.ret=0;mb.pl=Date.now()+700}}
     else if(m.t==='fd'){const i=sn(m.i,0,255),left=clamp(Math.floor(+m.left||0),0,GFLIFE),x=num(m.x),y=num(m.y);   // vứt trái xuống đất: server giữ, báo cho mọi người
       let mine=0;for(const f of GF.values())if(f.o===ws.id)mine++;
       if(t-(ws.lastFD||0)<1000||left<3000||GF.size>=GFMAX||mine>=GFPER||Math.hypot((ws.px||0)-x,(ws.py||0)-y)>250){snd(ws,{t:'fdn',i,left});return}
